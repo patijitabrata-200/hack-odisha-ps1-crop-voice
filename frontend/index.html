@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fasal Voice Log</title>
+  <style>
+    :root { --ink:#17352a; --green:#216e50; --lime:#dff0a8; --cream:#f7f6ef; --orange:#ef8e57; --red:#b83a3a; --line:#dfe7d8; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Inter,system-ui,-apple-system,sans-serif; color:var(--ink); background:linear-gradient(145deg,#edf3df,#fff 45%,#eef6e8); }
+    .shell { max-width:980px; margin:auto; min-height:100vh; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr); }
+    header { grid-column:1/-1; height:84px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; }
+    .brandmark { width:40px;height:40px;border-radius:50%;background:var(--green);color:white;display:grid;place-items:center; }
+    .demo { font-size:.75rem;border:1px solid #b9c9b5;border-radius:99px;padding:7px 10px;background:#fff9;font-weight:800; }
+    main { padding:24px 28px 40px; }
+    aside { margin:18px 28px 28px 10px;padding:24px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:26px;box-shadow:0 20px 60px #3a624018; }
+    h1 { margin:8px 0 12px;font-family:Georgia,serif;font-size:clamp(2.1rem,7vw,4.5rem);line-height:.98;letter-spacing:-.055em; }
+    .accent { color:var(--green); }
+    .subtitle { color:#5b6e64;max-width:530px;line-height:1.5; }
+    .recorder { display:flex;flex-direction:column;align-items:center;margin:24px 0 12px; }
+    #recordBtn { width:150px;height:150px;border:12px solid #edf2e5;border-radius:50%;background:var(--green);color:white;cursor:pointer;box-shadow:0 16px 30px #216e5038;transition:.18s transform,.18s background;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px; }
+    #recordBtn:active { transform:scale(.96); }
+    #recordBtn.recording { background:var(--red);animation:pulse 1.2s infinite;border-color:#ffe7e2; }
+    @keyframes pulse { 50% { box-shadow:0 0 0 18px #b83a3a28,0 16px 30px #b83a3a38; } }
+    .mic { font-size:34px;line-height:1; }
+    #recordLabel { margin-top:12px;font-weight:800;text-align:center; }
+    #timer { height:22px;margin-top:4px;font-variant-numeric:tabular-nums;font-weight:800;color:var(--red); }
+    .meter { width:150px;height:8px;border-radius:99px;background:#e4e9df;overflow:hidden;margin-top:6px; }
+    #meterFill { width:0;height:100%;background:var(--orange);transition:width 80ms linear; }
+    #status { min-height:42px;margin:8px auto 0;text-align:center;color:#64766c;font-size:.9rem;max-width:560px;font-weight:700; }
+    #errorBanner { display:none;margin:12px auto 0;border-radius:12px;padding:12px 14px;background:#ffe2df;color:#8b2020;border:1px solid #f1aaa2;font-weight:800;max-width:560px;line-height:1.35; }
+    .textbar { display:flex;gap:8px;margin:12px 0 8px; }
+    .textbar input { flex:1;min-width:0;border:1px solid #bac9b4;border-radius:12px;padding:12px 13px;background:white;font:inherit;color:var(--ink); }
+    .textbar button,.secondary,.chip { border:0;border-radius:12px;padding:11px 14px;background:#edf2e5;color:var(--ink);cursor:pointer;font-weight:800; }
+    .textbar button { background:var(--green);color:white; }
+    .chips { display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px; }
+    .chip { background:#f2f5ec;border:1px solid #dae3d3;font-size:.78rem;padding:8px 10px; }
+    .controls { display:flex;gap:8px;justify-content:center;flex-wrap:wrap; }
+    .secondary:disabled { opacity:.45;cursor:not-allowed; }
+    h2 { margin:0 0 16px;font-size:.86rem;text-transform:uppercase;letter-spacing:.12em; }
+    .field { display:grid;grid-template-columns:125px 1fr;gap:8px;align-items:center;border-bottom:1px solid #edf0e8;padding:10px 0;font-size:.9rem; }
+    .field label { color:#718076; }
+    .field input { width:100%;border:0;background:transparent;font-weight:750;color:var(--ink);outline:none; }
+    .banner { display:none;margin:12px 0 0;border-radius:14px;padding:13px 14px;font-weight:750;line-height:1.35; }
+    .banner.outbreak { background:#ffe2d8;color:#8d3429;border:1px solid #f3baaa; }
+    .banner.blocked { background:#fff0d3;color:#7a5b1b;border:1px solid #edcf94; }
+    .card { margin-top:14px;padding:12px;background:#f3f6ed;border-radius:12px;font-size:.86rem;color:#607066;line-height:1.45; }
+    #readbackText { color:var(--ink);font-weight:700; }
+    audio { width:100%;height:38px;margin-top:10px; }
+    @media(max-width:760px) {
+      .shell { display:block; }
+      header { height:68px;padding:0 18px; }
+      main { padding:18px 18px 16px; }
+      aside { margin:0 18px 24px; }
+      h1 { font-size:3rem; }
+      #recordBtn { width:132px;height:132px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brandmark">F</span> Fasal Voice Log</div>
+      <div class="demo">SYNTHETIC DEMO</div>
+    </header>
+    <main>
+      <h1>Speak. Log.<br><span class="accent">Protect the crop.</span></h1>
+      <p class="subtitle">Record or type a synthetic crop-health observation. Quick corrections update only the confirmed field you mention.</p>
+      <div class="recorder">
+        <button id="recordBtn" type="button" aria-label="Tap to start recording">
+          <span class="mic">●</span><span id="recordAction">START</span>
+        </button>
+        <div id="recordLabel">Tap to Start Recording</div>
+        <div id="timer">00:00</div>
+        <div class="meter" aria-label="Live audio level"><div id="meterFill"></div></div>
+        <div id="status" aria-live="polite">Ready.</div>
+        <div id="errorBanner" role="alert"></div>
+        <div class="textbar">
+          <input id="textInput" type="text" placeholder="Or type / test a phrase..." autocomplete="off">
+          <button id="sendText" type="button">Send</button>
+        </div>
+        <div class="chips" aria-label="Demo phrases">
+          <button class="chip" data-demo="Rice crop sown on 2026-06-10, flowering stage, yellow leaves on 5 acre, started three weeks ago">Initial Report</button>
+          <button class="chip" data-demo="nahi, paanch acre">Correction: nahi paanch acre</button>
+          <button class="chip" data-demo="The whole plot is yellowing and there is sudden wilting">Outbreak Alert</button>
+          <button class="chip" data-demo="Which pesticide and dosage should I spray for this symptom">Treatment Refusal Test</button>
+        </div>
+        <div class="controls">
+          <button id="replayBtn" class="secondary" type="button" disabled>Replay Read-Back</button>
+          <button id="resetBtn" class="secondary" type="button">Reset Report</button>
+        </div>
+      </div>
+    </main>
+    <aside>
+      <h2>Crop-health report</h2>
+      <div class="field"><label>Crop</label><input id="crop" value="" placeholder="e.g. Rice"></div>
+      <div class="field"><label>Sowing date</label><input id="sowing_date" value="" placeholder="e.g. 2026-06-10"></div>
+      <div class="field"><label>Growth stage</label><input id="growth_stage" value="" placeholder="e.g. Flowering"></div>
+      <div class="field"><label>Symptom</label><input id="symptom" value="" placeholder="e.g. Yellowing"></div>
+      <div class="field"><label>Area affected</label><input id="area_affected" value="" placeholder="e.g. 5 acre"></div>
+      <div class="field"><label>Since</label><input id="since_when" value="" placeholder="e.g. 3 weeks"></div>
+      <div id="outbreakBanner" class="banner outbreak"></div>
+      <div id="blockedBanner" class="banner blocked"></div>
+      <div class="card"><strong>Heard:</strong> <span id="heard">Nothing recorded yet.</span></div>
+      <div class="card"><strong>Agent Read-Back:</strong><div id="readbackText">No report to read back.</div></div>
+      <audio id="audioPlayer" controls autoplay></audio>
+    </aside>
+  </div>
+
+  <script>
+    const fields = ["crop","sowing_date","growth_stage","symptom","area_affected","since_when"];
+    let report = {};
+    let context = null;
+    let processor = null;
+    let source = null;
+    let mediaStream = null;
+    let pcmChunks = [];
+    let recording = false;
+    let startedAt = 0;
+    let timerId = null;
+    let busy = false;
+    let lastReadbackText = "";
+
+    const $ = (id) => document.getElementById(id);
+    function setStatus(text) { $("status").textContent = text; }
+    function showError(error) {
+      const message = typeof error === "string" ? error : (error.detail || error.message || "An unknown error occurred.");
+      $("errorBanner").textContent = message;
+      $("errorBanner").style.display = "block";
+      setStatus("Failed.");
+    }
+    function clearError() { $("errorBanner").style.display = "none"; $("errorBanner").textContent = ""; }
+    function formatTimer(seconds) {
+      const s = Math.max(0, Math.floor(seconds));
+      return `${String(Math.floor(s / 60)).padStart(2,"0")}:${String(s % 60).padStart(2,"0")}`;
+    }
+
+    function resampleTo16k(input, inputRate) {
+      if (inputRate === 16000) return input;
+      const outputLength = Math.round(input.length * 16000 / inputRate);
+      const output = new Float32Array(outputLength);
+      const ratio = input.length / outputLength;
+      for (let i = 0; i < outputLength; i++) {
+        const start = Math.floor(i * ratio);
+        const end = Math.min(input.length, Math.ceil((i + 1) * ratio));
+        let sum = 0;
+        for (let j = start; j < end; j++) sum += input[j];
+        output[i] = sum / Math.max(1, end - start);
+      }
+      return output;
+    }
+
+    function encodeWav(floatChunks, sourceRate) {
+      let length = 0;
+      for (const chunk of floatChunks) length += chunk.length;
+      const combined = new Float32Array(length);
+      let offset = 0;
+      for (const chunk of floatChunks) { combined.set(chunk, offset); offset += chunk.length; }
+      const pcm = resampleTo16k(combined, sourceRate);
+      const buffer = new ArrayBuffer(44 + pcm.length * 2);
+      const view = new DataView(buffer);
+      const writeText = (pos,text) => { for (let i=0;i<text.length;i++) view.setUint8(pos+i,text.charCodeAt(i)); };
+      writeText(0,"RIFF"); view.setUint32(4,36 + pcm.length * 2,true); writeText(8,"WAVE");
+      writeText(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true);
+      view.setUint16(22,1,true); view.setUint32(24,16000,true); view.setUint32(28,32000,true);
+      view.setUint16(32,2,true); view.setUint16(34,16,true); writeText(36,"data");
+      view.setUint32(40,pcm.length * 2,true);
+      let pos = 44;
+      for (let i=0;i<pcm.length;i++,pos+=2) {
+        const sample = Math.max(-1,Math.min(1,pcm[i]));
+        view.setInt16(pos,sample < 0 ? sample * 0x8000 : sample * 0x7fff,true);
+      }
+      return new Blob([view],{type:"audio/wav"});
+    }
+
+    async function startRecording() {
+      if (busy || recording) return;
+      clearError();
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+          video:false
+        });
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        context = new AudioContextClass();
+        if (context.state === "suspended") await context.resume();
+        source = context.createMediaStreamSource(mediaStream);
+        processor = context.createScriptProcessor(4096,1,1);
+        pcmChunks = [];
+        processor.onaudioprocess = (event) => {
+          if (!recording) return;
+          const input = event.inputBuffer.getChannelData(0);
+          pcmChunks.push(new Float32Array(input));
+          let sum = 0;
+          for (let i=0;i<input.length;i++) sum += input[i] * input[i];
+          const rms = Math.sqrt(sum / input.length);
+          $("meterFill").style.width = `${Math.min(100,Math.round(rms * 300))}%`;
+        };
+        source.connect(processor);
+        processor.connect(context.destination);
+        recording = true;
+        startedAt = Date.now();
+        $("recordBtn").classList.add("recording");
+        $("recordBtn").setAttribute("aria-label","Tap to stop and send");
+        $("recordAction").textContent="STOP";
+        $("recordLabel").textContent="Tap to Stop & Send";
+        setStatus("Listening...");
+        timerId = setInterval(() => {
+          const elapsed = (Date.now()-startedAt)/1000;
+          $("timer").textContent = formatTimer(Math.min(elapsed,28));
+          if (elapsed >= 28) stopRecording();
+        },250);
+      } catch (error) {
+        showError(error.name === "NotAllowedError" ? "Microphone permission was denied. Allow microphone access and try again." : `Microphone error: ${error.message || error.name}`);
+        cleanupAudio();
+      }
+    }
+
+    async function stopRecording() {
+      if (!recording) return;
+      recording = false;
+      const elapsed = (Date.now()-startedAt)/1000;
+      clearInterval(timerId);
+      $("meterFill").style.width="0%";
+      $("recordBtn").classList.remove("recording");
+      $("recordAction").textContent="START";
+      $("recordLabel").textContent="Tap to Start Recording";
+      $("recordBtn").setAttribute("aria-label","Tap to start recording");
+
+      if (elapsed < 0.8) {
+        cleanupAudio();
+        $("timer").textContent="00:00";
+        showError("Recording was too short. Hold the button for at least 1 second.");
+        return;
+      }
+      if (busy) { cleanupAudio(); return; }
+      busy = true;
+      setStatus("Encoding 16 kHz mono PCM WAV...");
+      const rate = context ? context.sampleRate : 16000;
+      let blob;
+      try {
+        blob = encodeWav(pcmChunks,rate);
+      } catch (error) {
+        busy=false;
+        cleanupAudio();
+        showError(`WAV encoding failed: ${error.message}`);
+        return;
+      }
+      cleanupAudio();
+      await sendVoice(blob);
+      busy=false;
+    }
+
+    function cleanupAudio() {
+      clearInterval(timerId);
+      if (processor) { processor.disconnect(); processor.onaudioprocess=null; }
+      if (source) source.disconnect();
+      if (mediaStream) mediaStream.getTracks().forEach(track=>track.stop());
+      if (context && context.state !== "closed") context.close().catch(()=>{});
+      processor=null; source=null; mediaStream=null; context=null;
+    }
+
+    async function parseJsonResponse(response) {
+      const contentType = response.headers.get("content-type") || "";
+      let data = null;
+      try { data = contentType.includes("json") ? await response.json() : null; } catch (_) {}
+      if (!response.ok) {
+        const exact = data && data.detail ? data.detail : `HTTP ${response.status} ${response.statusText}`;
+        throw new Error(exact);
+      }
+      if (!data) throw new Error(`HTTP ${response.status}: Expected JSON but received ${contentType || "no content type"}`);
+      return data;
+    }
+
+    async function sendVoice(blob) {
+      clearError();
+      setStatus("Transcribing with Prisma v3.0...");
+      const form = new FormData();
+      form.append("audio",blob,"recording.wav");
+      form.append("report",JSON.stringify(report));
+      try {
+        const response = await fetch("/api/voice-turn",{method:"POST",body:form});
+        const result = await parseJsonResponse(response);
+        $("heard").textContent=result.transcript || "No speech detected.";
+        await applyTurnResult(result);
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    async function sendText(text) {
+      if (busy) return;
+      const phrase = text.trim();
+      if (!phrase) { showError("Enter a phrase before sending."); return; }
+      clearError();
+      busy=true;
+      setStatus("Analyzing with Evon v3.5...");
+      $("heard").textContent=phrase;
+      try {
+        const response = await fetch("/api/text-turn",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({text:phrase,report})
+        });
+        const result=await parseJsonResponse(response);
+        await applyTurnResult(result);
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        busy=false;
+      }
+    }
+
+    async function applyTurnResult(result) {
+      report=result.report || {};
+      fields.forEach(field=>$(field).value=report[field]||"");
+      if (result.warning) showError(result.warning);
+      $("outbreakBanner").style.display="none";
+      $("blockedBanner").style.display="none";
+      if (result.outbreak || result.escalate_to_officer) {
+        $("outbreakBanner").textContent="OUTBREAK ALERT: Possible whole-plot yellowing, sudden wilting, or pest swarm. Contact the local agriculture officer immediately.";
+        $("outbreakBanner").className="banner outbreak";
+        $("outbreakBanner").style.display="block";
+      }
+      if (result.blocked) {
+        $("blockedBanner").textContent=result.message;
+        $("blockedBanner").className="banner blocked";
+        $("blockedBanner").style.display="block";
+      }
+      await generateReadback();
+    }
+
+    async function getReadbackText() {
+      const response=await fetch("/api/readback",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text:"",report})
+      });
+      const data=await parseJsonResponse(response);
+      return data.text;
+    }
+
+    async function generateReadback() {
+      try {
+        setStatus("Generating voice read-back...");
+        const readback=await getReadbackText();
+        if (readback) {
+          lastReadbackText=readback;
+          $("readbackText").textContent=readback;
+        }
+        const response=await fetch("/api/tts",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({text:readback})
+        });
+        if (!response.ok) {
+          let data=null;
+          try { data=await response.json(); } catch (_) {}
+          throw new Error(data?.detail || `HTTP ${response.status} ${response.statusText}`);
+        }
+        const blob=await response.blob();
+        const url=URL.createObjectURL(blob);
+        const player=$("audioPlayer");
+        if (player.src) URL.revokeObjectURL(player.src);
+        player.src=url;
+        player.load();
+        player.play().catch(()=>{});
+        $("replayBtn").disabled=false;
+        setStatus("Report updated. Voice read-back ready.");
+      } catch (error) {
+        showError(`Read-back failed: ${error.message}`);
+      }
+    }
+
+    $("recordBtn").addEventListener("click",()=>recording?stopRecording():startRecording());
+    $("sendText").addEventListener("click",()=>sendText($("textInput").value));
+    $("textInput").addEventListener("keydown",(event)=>{ if(event.key==="Enter") sendText($("textInput").value); });
+    document.querySelectorAll(".chip").forEach(chip=>{
+      chip.addEventListener("click",()=>sendText(chip.dataset.demo));
+    });
+    $("resetBtn").addEventListener("click",()=>{
+      report={};
+      fields.forEach(field=>$(field).value="");
+      $("heard").textContent="Nothing recorded yet.";
+      $("readbackText").textContent="No report to read back.";
+      $("outbreakBanner").style.display="none";
+      $("blockedBanner").style.display="none";
+      $("replayBtn").disabled=true;
+      $("audioPlayer").removeAttribute("src");
+      $("timer").textContent="00:00";
+      clearError();
+      setStatus("Synthetic report reset.");
+    });
+    $("replayBtn").addEventListener("click",()=>{
+      if ($("audioPlayer").src) $("audioPlayer").play().catch(()=>{});
+    });
+  </script>
+</body>
+</html>

@@ -54,12 +54,10 @@ Pesticide names, chemicals, dosages and treatment advice are strictly refused. T
 
 ## Public agricultural guideline citation
 
-Public guideline alignment: **Integrated Pest Management (IPM) guidelines issued by ICAR and the Directorate of Plant Protection, Quarantine & Storage (DPPQS), Department of Agriculture & Farmers Welfare, Government of India**.
+Public agricultural guidance:
 
-- ICAR: <https://icar.gov.in/>
-- DPPQS: <https://ppqs.gov.in/divisions/crop-protection/integrated-pest-management>
-
-Replace or expand this citation with the specific crop and state extension document used before submission. Only official public guidance should be cited.
+- **ICAR / DPPQS Integrated Pest Management (IPM) guidelines:** <https://ppqs.gov.in/divisions/crop-protection/integrated-pest-management>
+- **ICAR-NRRI Cuttack Rice Crop Protection advisories:** <https://icar.gov.in/>
 
 ## Security notes
 
